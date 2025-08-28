@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PARCIAL</title>
+    <script src='https://code.jquery.com/jquery-1.12.4.js'></script>
+    <script src='https://code.jquery.com/ui/1.12.1/jquery-ui.js'></script>
+    <script>
+        const url = 'https://jsonplaceholder.typicode.com/photos';
+
+        window.onload = function () {
+            $('#popUp').hide();
+            getObjects();
+        };
+
+        function loadObjects() {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest();
+                request.open('GET', url);
+                request.responseType = 'json';
+                request.onload = function () {
+                    if (request.status == 200) {
+                        console.log(status)
+                        resolve(request.response);
+                    } else {
+                        reject(Error(request.statusText));
+                    }
+                };
+                request.onerror = function () {
+                    reject(Error('Error de conexion.'));
+                };
+                request.send();
+            });
+        }
+
+        function addObject() {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest();
+                request.open('POST', url);
+                request.setRequestHeader('Content-Type', 'application/json');
+                var object = JSON.stringify({
+                    albumId: parseInt(document.getElementById('AlbumID').value),
+                    title: document.getElementById('titulo').value,
+                });
+                request.onload = function () {
+                    if (request.status == 201) {
+                        console.log(status)
+                        resolve(request.response);
+                    } else {
+                        reject(Error(request.statusText));
+                    }
+                };
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'));
+                };
+                request.send(object);
+            });
+        }
+
+        function removeObject(id) {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest();
+                request.open('DELETE', url + `/${id}`);
+                request.onload = function () {
+                    if (request.status == 200) {
+                        console.log(status)
+                        resolve(request.response);
+                    } else {
+                        reject(Error(request.statusText));
+                    }
+                };
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'));
+                };
+                request.send();
+            });
+        }
+
+        function modifyObject() {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest();
+                request.open('PUT', url + `/${document.getElementsByName('id2')[0].value}`);
+                request.setRequestHeader('Content-Type', 'application/json');
+                var object = JSON.stringify({
+                    albumId: document.getElementsByName('AlbumID2')[0].value,
+                    title: document.getElementsByName('titulo2')[0].value,
+                });
+                request.onload = function () {
+                    if (request.status == 200) {
+                        console.log(status)
+                        resolve(request.response);
+                    } else {
+                        reject(Error(request.statusText));
+                    }
+                };
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'));
+                };
+                request.send(object);
+            });
+        }
+
+        function getObjects() {
+            loadObjects().then(response => {
+                var tbody = document.querySelector('tbody');
+                tbody.innerHTML = '';
+                response.forEach(object => {
+                    insertar(object, true);
+                });
+            }).catch(reason => {
+                console.error(reason);
+            });
+        }
+
+        function saveObject() {
+            if (document.getElementById('AlbumID').value.trim() !== '' &&
+                document.getElementById('titulo').value.trim() !== '') {
+                addObject().then((response) => {
+                    var object = JSON.parse(response);
+                    insertar(object, true);
+                }).catch(reason => {
+                    console.error(reason);
+                });
+            }
+        }
+
+        function deleteObject(id) {
+            removeObject(id).then(() => {
+                var row = document.getElementById(id);
+                if (row) {
+                    row.remove();
+                    clearInputs();
+                }
+            }).catch(reason => {
+                console.error(reason);
+            });
+        }
+
+        function updateObject() {
+            if (document.getElementsByName('AlbumID2')[0].value.trim() !== '' &&
+                document.getElementsByName('titulo2')[0].value.trim() !== '') {
+                modifyObject().then(() => {
+                    var id = document.getElementsByName('id2')[0].value;
+                    var row = document.getElementById(id);
+                    if (row) {
+                        row.childNodes[1].innerHTML = document.getElementsByName('AlbumID2')[0].value;
+                        row.childNodes[2].innerHTML = document.getElementsByName('titulo2')[0].value;
+                    }
+                    $('#popUp').dialog('close');
+                    clearInputs();
+                }).catch(reason => {
+                    console.error(reason);
+                });
+            }
+        }
+
+        function insertar(object, buttons) {
+            var tbody = document.querySelector('tbody');
+            var row = tbody.insertRow();
+            row.setAttribute('id', object.id);
+            var id = row.insertCell();
+            id.innerHTML = object.id;
+            var AlbumID = row.insertCell();
+            AlbumID.innerHTML = object.albumId;
+            var titulo = row.insertCell();
+            titulo.innerHTML = object.title;
+            
+            if (buttons) {
+                var edit = row.insertCell();
+                edit.innerHTML = `<button onclick='viewObject(${object.id}, ${object.albumId}, "${object.title}")'>EDIT</button>`;
+                var del = row.insertCell();
+                del.innerHTML = `<button onclick='deleteObject(${object.id})'>DELETE</button>`;
+            }
+            clearInputs();
+        }
+
+        function viewObject(id, albumId, titulo) {
+            document.getElementsByName('id2')[0].value = id;
+            document.getElementsByName('AlbumID2')[0].value = albumId;
+            document.getElementsByName('titulo2')[0].value = titulo;
+            $('#popUp').dialog({
+                closeText: 'X'
+            }).css('font-size', '15px');
+        }
+
+        function clearInputs() {
+            document.getElementById('AlbumID').value = '';
+            document.getElementById('titulo').value = '';
+            document.getElementById('AlbumID').focus();
+        }
+    </script>
+</head>
+<body>
+    <table style='border:5px solid'>
+        <thead>
+            <tr>
+                <th style='text-align: left'>ID</th>
+                <th style='text-align: left'>ID Album</th>
+                <th style='text-align: left'>Titulo</th>
+                <th colspan='2'></th>
+            </tr>
+        </thead>
+        <tbody>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td></td>
+                <td><input id='AlbumID' /></td>
+                <td><input id='titulo' /></td>
+                <td colspan='2' style='text-align: center'><button onclick='saveObject()'>ADD</button></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div id='popUp' style="overflow-x: hidden">
+        <table>
+            <tr>
+                <td><label for='id2' style='font-weight: bold'>ID</label></td>
+                <td><input name='id2' style='text-align: right' readonly /></td>
+            </tr>
+            <tr>
+                <td><label for='AlbumID2' style='font-weight: bold'>ID Album</label></td>
+                <td><input name='AlbumID2' style='text-align: right' /></td>
+            </tr>
+            <tr>
+                <td><label for='titulo2' style='font-weight: bold'>Titulo</label></td>
+                <td><input name='titulo2' style='text-align: right' /></td>
+            </tr>
+            <tr>
+                <td colspan='2' style='text-align: center'><button onclick='updateObject()'>UPDATE</button></td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
